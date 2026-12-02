@@ -153,24 +153,34 @@ function InviteSection() {
   const t = useT();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState<string | null>(null);
+  const [step, setStep] = useState<1 | 2>(1);
   const [manual, setManual] = useState(false);
-  const link = fileId
-    ? `${typeof window !== "undefined" ? window.location.origin : ""}/join/${fileId}`
-    : "";
+  const link = actions.inviteLink();
+  const message = t("Join our household on Together: {link}", { link });
 
-  async function send(e: FormEvent) {
+  async function grant(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     try {
-      await actions.invitePartner(email);
-      setSent(email.trim());
+      await actions.grantAccess(email);
+      setStep(2);
     } catch (err) {
       // Sheets the app didn't create can't be shared by it: fall back to sharing by hand.
       if (mode === "google") setManual(true);
       toast.error(errorMessage(err));
     } finally {
       setBusy(false);
+    }
+  }
+  async function send() {
+    try {
+      if (typeof navigator.share === "function") await navigator.share({ text: message });
+      else {
+        await navigator.clipboard.writeText(message);
+        toast.success(t("Link copied"));
+      }
+    } catch {
+      /* share sheet closed */
     }
   }
   async function copy() {
@@ -183,12 +193,14 @@ function InviteSection() {
   }
 
   return (
-    <div className="rounded-3xl bg-secondary p-5 text-secondary-foreground">
+    <div className="rounded-3xl bg-foreground p-5 text-background">
       <div className="flex items-start gap-3">
         <UserPlus className="mt-1 size-7 shrink-0" aria-hidden />
         <div>
           <p className="text-xl font-extrabold">{t("Invite your partner")}</p>
-          <p className="text-lg">{t("They'll see the same lists and balance as you.")}</p>
+          <p className="text-lg opacity-80">
+            {t("They'll see the same lists and balance as you.")}
+          </p>
         </div>
       </div>
 
@@ -196,15 +208,14 @@ function InviteSection() {
         <p className="mt-4">
           {t("Invites work once you use your own Google Sheet (not the demo).")}
         </p>
-      ) : sent ? (
-        <Step>
-          {t("Sent! {email} gets an email from Google with the link. They tap it and sign in.", {
-            email: sent,
-          })}
-        </Step>
       ) : manual ? (
         <div className="mt-4 space-y-3">
-          <Step>1. {t("Open your sheet, tap Share and add their Google email as Editor.")}</Step>
+          <Step>
+            1.{" "}
+            {t(
+              "Open your sheet, tap Share and add their Google email as Editor. Untick “Notify people”.",
+            )}
+          </Step>
           {fileId && (
             <a
               className={`${btnGhostCls} w-full`}
@@ -215,43 +226,75 @@ function InviteSection() {
               <ExternalLink className="size-5" aria-hidden /> {t("Open in Google Sheets")}
             </a>
           )}
-          <Step>2. {t("Send them this link:")}</Step>
-          <input
-            readOnly
-            value={link}
-            onFocus={(e) => e.currentTarget.select()}
-            className={`${inputCls} font-mono text-sm`}
-            aria-label={t("Invite link")}
-          />
-          <button type="button" className={`${btnCls} w-full`} onClick={() => void copy()}>
-            <Copy className="size-5" aria-hidden /> {t("Copy link")}
+          <Step>2. {t("Send them the app link:")}</Step>
+          <button type="button" className={`${btnCls} w-full`} onClick={() => void send()}>
+            <Send className="size-5" aria-hidden /> {t("Send the link")}
           </button>
         </div>
-      ) : (
-        <form onSubmit={send} className="mt-4 space-y-3">
-          <Field id="partner-email" label={t("Their Google email")}>
-            <input
-              id="partner-email"
-              type="email"
-              inputMode="email"
-              className={inputCls}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@gmail.com"
-              autoComplete="off"
-            />
-          </Field>
-          <button className={`${btnCls} w-full`} disabled={busy || !email.trim()}>
-            <Send className="size-5" aria-hidden /> {t("Send invite")}
+      ) : step === 1 ? (
+        <form onSubmit={grant} className="mt-4 space-y-3">
+          <p className="opacity-80">
+            {t(
+              "Step 1 of 2: give their Google account access to your household sheet. That's where the app keeps your data. Google won't email them.",
+            )}
+          </p>
+          <label htmlFor="partner-email" className="sr-only">
+            {t("Their Google email")}
+          </label>
+          <input
+            id="partner-email"
+            type="email"
+            inputMode="email"
+            className={`${inputCls} text-foreground`}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder={t("Their Google email")}
+            autoComplete="off"
+          />
+          <button
+            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-background text-lg font-bold text-foreground disabled:opacity-60"
+            disabled={busy || !email.trim()}
+          >
+            {t("Give access")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setStep(2)}
+            className="min-h-11 w-full font-semibold underline underline-offset-4 opacity-80"
+          >
+            {t("Already done? Get the link")}
           </button>
         </form>
+      ) : (
+        <div className="mt-4 space-y-3">
+          <p className="opacity-80">
+            {t(
+              "Step 2 of 2: send them the app link. They open it, sign in with that Google account, and you're together.",
+            )}
+          </p>
+          <button
+            type="button"
+            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-background text-lg font-bold text-foreground"
+            onClick={() => void send()}
+          >
+            <Send className="size-5" aria-hidden /> {t("Send the link")}
+          </button>
+          <button
+            type="button"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-background/30 font-bold"
+            onClick={() => void copy()}
+          >
+            <Copy className="size-5" aria-hidden /> {t("Copy link")}
+          </button>
+          <p className="break-all text-sm opacity-70">{link}</p>
+        </div>
       )}
     </div>
   );
 }
 
 function Step({ children }: { children: ReactNode }) {
-  return <p className="mt-4 rounded-2xl bg-card px-4 py-3 text-lg text-foreground">{children}</p>;
+  return <p className="rounded-2xl bg-card px-4 py-3 text-lg text-foreground">{children}</p>;
 }
 
 function NameForm({

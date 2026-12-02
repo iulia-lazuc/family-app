@@ -366,15 +366,18 @@ export const actions = {
     setData((d) => ({ ...d, householdName: name.trim() }));
     put("settings", { key: "householdName", value: name.trim() });
   },
-  async invitePartner(email: string) {
+  /** Step 1 of inviting: give the partner's Google account access to the household sheet. */
+  async grantAccess(email: string) {
     const clean = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean))
       throw new AppError("Please enter a valid email address.");
     if (state.mode !== "google" || !state.fileId)
       throw new AppError("Invites work once you use your own Google Sheet (not the demo).");
-    const link = `${window.location.origin}/join/${state.fileId}`;
-    await g.shareWith(state.fileId, clean, t0("Join our household on Together: {link}", { link }));
-    return link;
+    await g.shareWith(state.fileId, clean);
+  },
+  /** Step 2: the link the partner opens to join (sent by you, e.g. on WhatsApp). */
+  inviteLink() {
+    return state.fileId ? `${window.location.origin}/join/${state.fileId}` : "";
   },
 
   // groceries

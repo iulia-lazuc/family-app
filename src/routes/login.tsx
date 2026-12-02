@@ -101,6 +101,9 @@ function LoginPage() {
           {t("Try the demo")}
         </button>
       </div>
+      <p className="mt-3 text-center text-muted-foreground">
+        {t("Invited by your partner? Open the link they sent you.")}
+      </p>
       {error && (
         <p
           role="alert"

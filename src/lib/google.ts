@@ -335,9 +335,10 @@ export async function uploadAsSheet(file: File): Promise<string> {
 }
 
 /** Shares the sheet with the partner as an editor; Google emails them with our message. */
-export async function shareWith(id: string, email: string, message: string) {
+/** Gives the partner edit access to the sheet, quietly: no Google "shared a spreadsheet" email. */
+export async function shareWith(id: string, email: string) {
   await api(
-    `https://www.googleapis.com/drive/v3/files/${id}/permissions?sendNotificationEmail=true&emailMessage=${encodeURIComponent(message)}`,
+    `https://www.googleapis.com/drive/v3/files/${id}/permissions?sendNotificationEmail=false`,
     {
       method: "POST",
       ...json({ role: "writer", type: "user", emailAddress: email }),
