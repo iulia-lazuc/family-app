@@ -1,5 +1,7 @@
 # Together — setup
 
+Live app: **https://our-together.vercel.app**
+
 Together is a household app for two people: groceries, chores and money.
 **It stores nothing itself.** All data lives in a Google Sheet in your own Google Drive.
 The app talks to Google straight from the phone. Which sheet belongs to your account is saved in
@@ -24,8 +26,8 @@ Everything here is free.
      `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`,
      `.../auth/spreadsheets`, `.../auth/drive.file`, `.../auth/drive.appdata`.
 4. **Clients → Create client → Web application**:
-   - **Authorized JavaScript origins**: your app address, e.g. `https://together-xyz.vercel.app`,
-     and `http://localhost:5173` for local testing.
+   - **Authorized JavaScript origins**: `https://our-together.vercel.app`
+     (and `http://localhost:5173` for local testing).
    - No redirect URIs needed.
    - Copy the **Client ID** (ends in `.apps.googleusercontent.com`).
 
