@@ -187,7 +187,7 @@ function FinishShopping({ count, onDone }: { count: number; onDone: () => void }
             className={`${inputCls} h-16 pr-14 text-3xl font-extrabold`}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            placeholder="0"
+            placeholder={t("Amount")}
           />
           <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-lg font-bold text-muted-foreground">
             lei

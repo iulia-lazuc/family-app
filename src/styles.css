@@ -164,3 +164,15 @@
 .area-money { --area: var(--money); --area-soft: var(--money-soft); --area-ink: var(--money-ink); }
 
 body { letter-spacing: 0.003em; }
+
+/* Phone feel: no double-tap zoom or text selection on controls, visible feedback on tap, no rubber-band
+   flash behind the app. */
+html { background-color: var(--color-background); -webkit-text-size-adjust: 100%; }
+body { touch-action: manipulation; overscroll-behavior-y: none; }
+button, a, [role="radio"], [role="checkbox"] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: opacity 80ms ease-out;
+}
+button:active:not(:disabled), a:active { opacity: 0.7; }

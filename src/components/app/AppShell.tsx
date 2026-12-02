@@ -38,12 +38,14 @@ export const openAdd = (k: AddKind) => openAddSheet?.(k);
  * with one "+" in the middle that adds anything (pre-set to the screen you're on).
  */
 export function AppShell({
+  subtitle,
   area,
   title,
   children,
 }: {
   area: Area;
   title: string;
+  subtitle?: string;
   children: ReactNode;
 }) {
   const booted = useBooted();
@@ -93,9 +95,12 @@ export function AppShell({
         )}
       >
         {area !== "home" && <AreaIcon area={area} />}
-        <h1 className="min-w-0 flex-1 truncate text-[1.75rem] leading-tight font-extrabold tracking-tight">
-          {title}
-        </h1>
+        <div className="min-w-0 flex-1">
+          {subtitle && <p className="text-base text-muted-foreground">{subtitle}</p>}
+          <h1 className="truncate text-[1.75rem] leading-tight font-extrabold tracking-tight">
+            {title}
+          </h1>
+        </div>
         <Link
           to="/settings"
           aria-label={t("Settings")}
@@ -183,6 +188,7 @@ function AddSheet({
         if (!o) setKind(null);
       }}
       title={kind ? titles[kind] : ""}
+      hideTitle
       className={kind ? AREAS[kind].cls : undefined}
     >
       {kind && (
@@ -191,7 +197,7 @@ function AddSheet({
             label={t("What do you want to add?")}
             value={kind}
             onChange={setKind}
-            className="mb-6"
+            className="mb-6 [&>button]:flex-1 [&>button]:justify-center"
             options={(["groceries", "chores", "money"] as const).map((k) => ({
               value: k,
               label: t(k === "groceries" ? "Item" : k === "chores" ? "Chore" : "Expense"),

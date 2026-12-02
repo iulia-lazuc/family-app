@@ -16,6 +16,7 @@ import { Confirm, Segmented } from "./Controls";
 import { Group, MoneyFields } from "./ExpenseFields";
 import {
   CATEGORIES,
+  splitQuantity,
   actions,
   errorMessage,
   unsettledForMonth,
@@ -39,6 +40,10 @@ export const CATEGORY_ICON: Record<Category, typeof Tag> = {
   Travel: Plane,
   Other: Tag,
 };
+
+/** Keeps the main button visible at the bottom of a sheet while the form scrolls. */
+const stickyFooter =
+  "sticky -bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 -mx-5 bg-background px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]";
 
 const errorBox = "rounded-xl bg-destructive/10 px-4 py-3 text-lg font-semibold text-destructive";
 
@@ -80,7 +85,6 @@ export function GroceryAddForm({
 }) {
   const t = useT();
   const [name, setName] = useState("");
-  const [qty, setQty] = useState("");
   const ref = useRef<HTMLInputElement>(null);
 
   function add(e: FormEvent) {
@@ -90,10 +94,10 @@ export function GroceryAddForm({
       return;
     }
     try {
-      actions.addGrocery(name, qty);
-      toast.success(t("Added {name}", { name: name.trim() }));
+      const item = splitQuantity(name);
+      actions.addGrocery(item.name, item.quantity);
+      toast.success(t("Added {name}", { name: item.name }));
       setName("");
-      setQty("");
       ref.current?.focus();
     } catch (err) {
       toast.error(errorMessage(err));
@@ -102,7 +106,7 @@ export function GroceryAddForm({
 
   return (
     <div className="space-y-4">
-      <form onSubmit={add} className="grid grid-cols-[minmax(0,1fr)_5rem_auto] gap-2">
+      <form onSubmit={add} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
         <label htmlFor="g-name" className="sr-only">
           {t("What do you need?")}
         </label>
@@ -110,23 +114,12 @@ export function GroceryAddForm({
           id="g-name"
           ref={ref}
           className={inputCls}
-          placeholder={t("What do you need?")}
+          placeholder={t("e.g. 2 Milk")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoComplete="off"
           autoFocus={autoFocus}
           enterKeyHint="done"
-        />
-        <label htmlFor="g-qty" className="sr-only">
-          {t("How many (optional)")}
-        </label>
-        <input
-          id="g-qty"
-          className={`${inputCls} px-3`}
-          placeholder={t("Qty")}
-          value={qty}
-          onChange={(e) => setQty(e.target.value)}
-          autoComplete="off"
         />
         <button type="submit" aria-label={t("Add item")} className={`${btnCls} w-14 px-0`}>
           <Plus className="size-7" aria-hidden />
@@ -269,7 +262,9 @@ export function ChoreForm({ chore, onDone }: { chore: Chore | null; onDone: () =
           {error}
         </p>
       )}
-      <button className={`${btnCls} w-full`}>{chore ? t("Save") : t("Add chore")}</button>
+      <div className={stickyFooter}>
+        <button className={`${btnCls} w-full`}>{chore ? t("Save") : t("Add chore")}</button>
+      </div>
       {chore && (
         <>
           <button
@@ -389,10 +384,10 @@ export function ExpenseForm({
           inputMode="decimal"
           autoComplete="off"
           autoFocus={!expense}
-          className="h-20 w-full rounded-2xl border-2 border-input bg-card px-5 pr-16 text-4xl font-extrabold tabular-nums placeholder:text-input focus-visible:border-area focus-visible:outline-none"
+          className="h-20 w-full rounded-2xl border-2 border-input bg-card px-5 pr-16 text-4xl font-extrabold tabular-nums placeholder:text-2xl placeholder:font-semibold placeholder:text-muted-foreground focus-visible:border-area focus-visible:outline-none"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
-          placeholder="0"
+          placeholder={t("Amount")}
         />
         <span className="pointer-events-none absolute inset-y-0 right-5 flex items-center text-xl font-bold text-muted-foreground">
           lei
@@ -477,9 +472,11 @@ export function ExpenseForm({
         </p>
       )}
 
-      <button className={`${btnCls} w-full`}>
-        <Check className="size-6" aria-hidden /> {expense ? t("Save") : t("Add expense")}
-      </button>
+      <div className={stickyFooter}>
+        <button className={`${btnCls} w-full`}>
+          <Check className="size-6" aria-hidden /> {expense ? t("Save") : t("Add expense")}
+        </button>
+      </div>
       {expense && (
         <button
           type="button"

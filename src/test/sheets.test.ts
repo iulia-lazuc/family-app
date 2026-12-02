@@ -361,3 +361,16 @@ describe("Google errors keep their real reason", () => {
     expect(err!.reason).toBe("SERVICE_DISABLED");
   });
 });
+
+describe("splitQuantity", async () => {
+  const { splitQuantity } = await import("@/lib/model");
+  it.each([
+    ["2 Milk", "Milk", "2"],
+    ["Milk 2", "Milk", "2"],
+    ["1 kg Tomatoes", "Tomatoes", "1 kg"],
+    ["Eggs x10", "Eggs", "10"],
+    ["0,5 l Cream", "Cream", "0,5 l"],
+    ["Cat litter", "Cat litter", ""],
+    ["7Days croissants", "7Days croissants", ""],
+  ])("%s", (input, name, quantity) => expect(splitQuantity(input)).toEqual({ name, quantity }));
+});

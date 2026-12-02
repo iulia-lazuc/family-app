@@ -59,11 +59,6 @@ function Settings() {
     <>
       {!partner && <InviteSection />}
 
-      <SectionTitle>{t("Language")}</SectionTitle>
-      <div className={card}>
-        <LanguagePicker />
-      </div>
-
       <SectionTitle>{t("You")}</SectionTitle>
       <div className={`${card} space-y-4`}>
         <NameForm
@@ -99,6 +94,11 @@ function Settings() {
             </li>
           ))}
         </ul>
+      </div>
+
+      <SectionTitle>{t("Language")}</SectionTitle>
+      <div className={card}>
+        <LanguagePicker />
       </div>
 
       {mode === "google" && fileId && (

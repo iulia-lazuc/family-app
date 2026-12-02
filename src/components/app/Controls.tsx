@@ -62,10 +62,13 @@ export function BottomSheet({
   description,
   children,
   className,
+  hideTitle,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   title: string;
+  /** Title only for screen readers (when the content already says what it is). */
+  hideTitle?: boolean;
   description?: string | undefined;
   children: ReactNode;
   className?: string | undefined;
@@ -83,14 +86,16 @@ export function BottomSheet({
           className,
         )}
       >
-        <div className="overflow-y-auto px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-          <DrawerTitle className="text-2xl font-extrabold">{title}</DrawerTitle>
+        <div className="overflow-y-auto overscroll-contain px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <DrawerTitle className={hideTitle ? "sr-only" : "text-2xl font-extrabold"}>
+            {title}
+          </DrawerTitle>
           {description ? (
             <DrawerDescription className="mt-1 text-base">{description}</DrawerDescription>
           ) : (
             <DrawerDescription className="sr-only">{title}</DrawerDescription>
           )}
-          <div className="mt-5">{children}</div>
+          <div className={hideTitle ? "mt-2" : "mt-5"}>{children}</div>
         </div>
       </DrawerContent>
     </Drawer>

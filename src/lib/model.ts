@@ -84,3 +84,14 @@ export function unsettledForMonth(expenses: Expense[], settlements: Settlement[]
     (e) => e.split === "shared" && e.date.startsWith(month) && e.createdAt > last,
   );
 }
+
+const UNIT = "(?:x|×|kg|g|l|ml|pcs|buc|db|stk|st)?\\.?";
+/** "2 Milk" / "Milk 2" / "1 kg Tomatoes" / "Eggs x10" -> name + quantity. Plain text stays as is. */
+export function splitQuantity(input: string): { name: string; quantity: string } {
+  const s = input.trim().replace(/\s+/g, " ");
+  const lead = new RegExp(`^(\\d+(?:[.,]\\d+)?\\s*${UNIT})\\s+(.+)$`, "i").exec(s);
+  if (lead) return { name: lead[2]!, quantity: lead[1]!.replace(/\s+/g, " ").trim() };
+  const trail = new RegExp(`^(.+?)\\s+[x×]?(\\d+(?:[.,]\\d+)?\\s*${UNIT})$`, "i").exec(s);
+  if (trail) return { name: trail[1]!, quantity: trail[2]!.replace(/\s+/g, " ").trim() };
+  return { name: s, quantity: "" };
+}

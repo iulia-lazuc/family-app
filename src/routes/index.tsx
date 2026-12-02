@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/app/AppShell";
 import { AREAS, AreaIcon, type Area } from "@/components/app/areas";
 import { ChoreRow } from "@/components/app/ChoreRow";
-import { actions, errorMessage, unsettledForMonth, useStore } from "@/lib/store";
+import { actions, errorMessage, splitQuantity, unsettledForMonth, useStore } from "@/lib/store";
 import { calculateMonthlyBalance } from "@/lib/balance";
 import { formatLei } from "@/lib/money";
 import { formatDay, monthKey, todayISO } from "@/lib/dates";
@@ -34,8 +34,13 @@ export const Route = createFileRoute("/")({
 
 function HomePage() {
   const t = useT();
+  const { me } = useStore();
   return (
-    <AppShell area="home" title={t("Today")}>
+    <AppShell
+      area="home"
+      subtitle={formatDay(Date.now(), "EEEE, d MMMM")}
+      title={me ? t("Hi {name}!", { name: me.name }) : t("Today")}
+    >
       <Today />
     </AppShell>
   );
@@ -74,17 +79,10 @@ function Today() {
 
   return (
     <>
-      <p className="text-lg text-muted-foreground">{formatDay(Date.now(), "EEEE, d MMMM")}</p>
-      <p className="mt-0.5 text-2xl font-bold">
-        {partner
-          ? t("Hi {me} & {partner}", { me: me.name, partner: partner.name })
-          : t("Hi {name}!", { name: me.name })}
-      </p>
-
       {!partner && (
         <Link
           to="/settings"
-          className="mt-5 flex items-center gap-4 rounded-2xl bg-foreground p-4 text-background"
+          className="mt-2 flex items-center gap-4 rounded-2xl bg-foreground p-4 text-background"
         >
           <UserPlus className="size-6 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1 text-lg font-bold">{t("Invite your partner")}</span>
@@ -92,7 +90,7 @@ function Today() {
         </Link>
       )}
 
-      <Section area="chores" title={t("Your chores for today")} count={mine.length}>
+      <Section area="chores" title={t("Your chores today")} count={mine.length}>
         {mine.length === 0 ? (
           <Calm>{t("Nothing for today.")}</Calm>
         ) : (
@@ -129,7 +127,7 @@ function Today() {
         )}
       </Section>
 
-      <Section area="money" title={t("Shared money this month")}>
+      <Section area="money" title={t("Money this month")}>
         <Link
           to="/expenses"
           className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-card"
@@ -157,7 +155,7 @@ function Section({
 }) {
   const t = useT();
   return (
-    <section className={cn("mt-8", AREAS[area].cls)} aria-label={title}>
+    <section className={cn("mt-7 first:mt-2", AREAS[area].cls)} aria-label={title}>
       <div className="mb-3 flex items-center gap-3">
         <AreaIcon area={area} size="sm" />
         <h2 className="min-w-0 flex-1 text-lg font-bold">
@@ -206,8 +204,9 @@ function QuickAdd() {
     e.preventDefault();
     if (!name.trim()) return;
     try {
-      actions.addGrocery(name, "");
-      toast.success(t("Added {name}", { name: name.trim() }));
+      const item = splitQuantity(name);
+      actions.addGrocery(item.name, item.quantity);
+      toast.success(t("Added {name}", { name: item.name }));
       setName("");
     } catch (err) {
       toast.error(errorMessage(err));
