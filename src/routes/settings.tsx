@@ -14,7 +14,7 @@ import { AppShell, SectionTitle, errorMessage } from "@/components/app/AppShell"
 import { Field, btnCls, btnGhostCls, inputCls } from "@/components/app/AuthCard";
 import { Avatar, LanguagePicker } from "@/components/app/Controls";
 import { excelDownloadUrl, sheetUrl } from "@/lib/google";
-import { actions, session, useStore } from "@/lib/store";
+import { InviteEmailError, InviteShareError, actions, session, useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/settings")({
@@ -153,35 +153,23 @@ function InviteSection() {
   const t = useT();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState<1 | 2>(1);
+  const [sent, setSent] = useState<string | null>(null);
   const [manual, setManual] = useState(false);
   const link = actions.inviteLink();
-  const message = t("Join our household on Together: {link}", { link });
 
-  async function grant(e: FormEvent) {
+  function invite(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
-    try {
-      await actions.grantAccess(email);
-      setStep(2);
-    } catch (err) {
-      // Sheets the app didn't create can't be shared by it: fall back to sharing by hand.
-      if (mode === "google") setManual(true);
-      toast.error(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function send() {
-    try {
-      if (typeof navigator.share === "function") await navigator.share({ text: message });
-      else {
-        await navigator.clipboard.writeText(message);
-        toast.success(t("Link copied"));
-      }
-    } catch {
-      /* share sheet closed */
-    }
+    // No await before this call: Google may need to open its permission popup from this tap.
+    actions
+      .invitePartner(email)
+      .then(() => setSent(email.trim()))
+      .catch((err: unknown) => {
+        if (err instanceof InviteShareError) setManual(true);
+        if (err instanceof InviteEmailError) setSent(email.trim());
+        toast.error(errorMessage(err));
+      })
+      .finally(() => setBusy(false));
   }
   async function copy() {
     try {
@@ -227,17 +215,28 @@ function InviteSection() {
             </a>
           )}
           <Step>2. {t("Send them the app link:")}</Step>
-          <button type="button" className={`${btnCls} w-full`} onClick={() => void send()}>
-            <Send className="size-5" aria-hidden /> {t("Send the link")}
+          <button type="button" className={`${btnGhostCls} w-full`} onClick={() => void copy()}>
+            <Copy className="size-5" aria-hidden /> {t("Copy link")}
           </button>
         </div>
-      ) : step === 1 ? (
-        <form onSubmit={grant} className="mt-4 space-y-3">
-          <p className="opacity-80">
+      ) : sent ? (
+        <div className="mt-4 space-y-3">
+          <Step>
             {t(
-              "Step 1 of 2: give their Google account access to your household sheet. That's where the app keeps your data. Google won't email them.",
+              "Invitation sent to {email}. They open the email, tap Open Together and sign in with that Google account.",
+              { email: sent },
             )}
-          </p>
+          </Step>
+          <button
+            type="button"
+            onClick={() => void copy()}
+            className="min-h-11 w-full font-semibold underline underline-offset-4 opacity-80"
+          >
+            {t("No email? Copy the link instead")}
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={invite} className="mt-4 space-y-3">
           <label htmlFor="partner-email" className="sr-only">
             {t("Their Google email")}
           </label>
@@ -255,39 +254,14 @@ function InviteSection() {
             className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-background text-lg font-bold text-foreground disabled:opacity-60"
             disabled={busy || !email.trim()}
           >
-            {t("Give access")}
+            <Send className="size-5" aria-hidden /> {t("Send invitation")}
           </button>
-          <button
-            type="button"
-            onClick={() => setStep(2)}
-            className="min-h-11 w-full font-semibold underline underline-offset-4 opacity-80"
-          >
-            {t("Already done? Get the link")}
-          </button>
-        </form>
-      ) : (
-        <div className="mt-4 space-y-3">
-          <p className="opacity-80">
+          <p className="text-sm opacity-70">
             {t(
-              "Step 2 of 2: send them the app link. They open it, sign in with that Google account, and you're together.",
+              "The invitation comes from your Gmail. It also gives them access to your household sheet, where the app keeps your data.",
             )}
           </p>
-          <button
-            type="button"
-            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-background text-lg font-bold text-foreground"
-            onClick={() => void send()}
-          >
-            <Send className="size-5" aria-hidden /> {t("Send the link")}
-          </button>
-          <button
-            type="button"
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-background/30 font-bold"
-            onClick={() => void copy()}
-          >
-            <Copy className="size-5" aria-hidden /> {t("Copy link")}
-          </button>
-          <p className="break-all text-sm opacity-70">{link}</p>
-        </div>
+        </form>
       )}
     </div>
   );

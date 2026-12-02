@@ -38,12 +38,18 @@ export class GoogleApiError extends Error {
 interface TokenResponse {
   access_token?: string;
   expires_in?: number;
+  scope?: string;
   error?: string;
   error_description?: string;
 }
 interface TokenClient {
   callback: (r: TokenResponse) => void;
-  requestAccessToken: (o?: { prompt?: string; login_hint?: string }) => void;
+  requestAccessToken: (o?: {
+    prompt?: string;
+    login_hint?: string;
+    scope?: string;
+    include_granted_scopes?: boolean;
+  }) => void;
 }
 declare global {
   interface Window {
@@ -85,6 +91,7 @@ export function prepareGoogle(): Promise<void> {
               value: r.access_token,
               expiresAt: Date.now() + (r.expires_in ?? 3600) * 1000 - 60_000,
             };
+            grantedScopes = new Set((r.scope ?? "").split(" "));
             pending?.resolve(r.access_token);
           } else {
             pending?.reject(new Error(r.error_description || "Google sign-in didn't finish."));
@@ -120,12 +127,21 @@ export const hasValidToken = () => !!token && token.expiresAt > Date.now();
  * Opens Google's sign-in popup. Must run directly inside a tap handler (Safari blocks
  * popups opened after an await), so call prepareGoogle() before showing the button.
  */
-export function requestToken(loginHint?: string): Promise<string> {
+/** Asked for only when inviting: lets the app send the invitation email from your Gmail. */
+export const GMAIL_SEND = "https://www.googleapis.com/auth/gmail.send";
+let grantedScopes = new Set<string>();
+export const hasScope = (scope: string) => grantedScopes.has(scope);
+
+export function requestToken(loginHint?: string, extraScope?: string): Promise<string> {
   if (!client)
     return Promise.reject(new Error("Google sign-in is still loading. Try again in a second."));
   return new Promise((resolve, reject) => {
     pending = { resolve, reject };
-    client!.requestAccessToken({ prompt: "", ...(loginHint ? { login_hint: loginHint } : {}) });
+    client!.requestAccessToken({
+      prompt: "",
+      ...(loginHint ? { login_hint: loginHint } : {}),
+      ...(extraScope ? { scope: `${SCOPES} ${extraScope}`, include_granted_scopes: true } : {}),
+    });
   });
 }
 
@@ -428,4 +444,40 @@ export function sheetIdFromLink(input: string): string | null {
 export function __setTokenForTests(value: string) {
   if (import.meta.env.MODE !== "test") return;
   token = { value, expiresAt: Date.now() + 3_600_000 };
+}
+
+// ---------- gmail (invitations) ----------
+const b64url = (bytes: Uint8Array) => {
+  let bin = "";
+  bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+const utf8 = (s: string) => new TextEncoder().encode(s);
+const encodeHeader = (s: string) => `=?UTF-8?B?${btoa(String.fromCharCode(...utf8(s)))}?=`;
+
+/** Sends an email from the signed-in person's own Gmail (text + HTML). */
+export async function sendEmail(to: string, subject: string, text: string, html: string) {
+  const boundary = "together" + Math.random().toString(36).slice(2);
+  const mime = [
+    `To: ${to}`,
+    `Subject: ${encodeHeader(subject)}`,
+    "MIME-Version: 1.0",
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    "",
+    `--${boundary}`,
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    btoa(String.fromCharCode(...utf8(text))),
+    `--${boundary}`,
+    "Content-Type: text/html; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    btoa(String.fromCharCode(...utf8(html))),
+    `--${boundary}--`,
+  ].join("\r\n");
+  await api("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+    method: "POST",
+    ...json({ raw: b64url(utf8(mime)) }),
+  });
 }

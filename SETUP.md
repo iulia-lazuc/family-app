@@ -17,14 +17,16 @@ Without the Google part, the app runs in **demo mode** (sample data, kept in mem
 Everything here is free.
 
 1. Go to <https://console.cloud.google.com/> → project menu → **New project** → name it `Together`.
-2. **APIs & Services → Library**. Enable **Google Sheets API** and **Google Drive API**.
+2. **APIs & Services → Library**. Enable **Google Sheets API**, **Google Drive API** and
+   **Gmail API** (Gmail is only used to send the partner invitation from your own address).
 3. **Google Auth Platform** (or "OAuth consent screen"):
    - **Branding**: app name `Together`, your email as support and developer contact.
    - **Audience**: User type **External**, publishing status **Testing**.
      Under **Test users**, add your Gmail address and Armin's.
    - **Data access**: add these scopes:
      `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`,
-     `.../auth/spreadsheets`, `.../auth/drive.file`, `.../auth/drive.appdata`.
+     `.../auth/spreadsheets`, `.../auth/drive.file`, `.../auth/drive.appdata`, `.../auth/gmail.send`.
+     (gmail.send is asked for only when you send an invitation.)
 4. **Clients → Create client → Web application**:
    - **Authorized JavaScript origins**: `https://our-together.vercel.app`
      (and `http://localhost:5173` for local testing).
@@ -52,8 +54,9 @@ It now has its own icon and opens full screen, like a normal app. Updates arrive
 
 - **Julix**: Continue with Google. On the first sign-in, the app creates your household sheet
   ("Together · Our home") in your Drive and links it to your account. After that, every sign-in on
-  any device opens it directly. In **Settings → Invite your partner**, enter Armin's Gmail.
-  Google emails him the invite link.
+  any device opens it directly. In **Settings → Invite your partner**, enter Armin's Gmail and tap
+  **Send invitation**. The app gives him access to the sheet (without Google's "shared" email) and
+  sends him an invitation from your Gmail with an **Open Together** button.
 - **Armin**: tap the link → Continue with Google → done. You both see the same lists.
 
 To use your own Excel file instead, go to **Settings → Use another sheet → Import from Excel**.

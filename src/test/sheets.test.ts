@@ -296,3 +296,37 @@ describe("SheetsBackend", () => {
     expect([0, 25, 26, 27, 701].map(columnLetter)).toEqual(["A", "Z", "AA", "AB", "ZZ"]);
   });
 });
+
+describe("invitation email", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("is a valid UTF-8 email with the join link", async () => {
+    let raw = "";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        raw = (JSON.parse(String(init!.body)) as { raw: string }).raw;
+        return new Response("{}", { status: 200 });
+      }),
+    );
+    const g = await import("@/lib/google");
+    g.__setTokenForTests("t");
+    await g.sendEmail(
+      "armin@x.com",
+      "Iulia Hamoș te-a invitat în Together",
+      "Deschide: https://our-together.vercel.app/join/abc",
+      "<p>Deschide</p>",
+    );
+    const mime = new TextDecoder().decode(
+      Uint8Array.from(atob(raw.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)),
+    );
+    expect(mime).toContain("To: armin@x.com");
+    const subject = /Subject: =\?UTF-8\?B\?([^?]+)\?=/.exec(mime)![1]!;
+    expect(new TextDecoder().decode(Uint8Array.from(atob(subject), (c) => c.charCodeAt(0)))).toBe(
+      "Iulia Hamoș te-a invitat în Together",
+    );
+    const textPart = mime.split("Content-Transfer-Encoding: base64\r\n\r\n")[1]!.split("\r\n")[0]!;
+    expect(
+      new TextDecoder().decode(Uint8Array.from(atob(textPart), (c) => c.charCodeAt(0))),
+    ).toContain("/join/abc");
+  });
+});

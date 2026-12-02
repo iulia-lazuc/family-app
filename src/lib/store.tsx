@@ -66,6 +66,10 @@ function setData(fn: (d: Data) => Data) {
 
 /** Error whose message is English text that gets translated when shown. */
 export class AppError extends Error {}
+/** The partner got access, but the invitation email didn't go out. */
+export class InviteEmailError extends AppError {}
+/** The app couldn't share the sheet (e.g. a sheet it didn't create): share it by hand. */
+export class InviteShareError extends AppError {}
 export const t0 = (text: string, vars?: Record<string, string | number>) =>
   tr(getLang(), text, vars);
 
@@ -366,16 +370,66 @@ export const actions = {
     setData((d) => ({ ...d, householdName: name.trim() }));
     put("settings", { key: "householdName", value: name.trim() });
   },
-  /** Step 1 of inviting: give the partner's Google account access to the household sheet. */
-  async grantAccess(email: string) {
+  /**
+   * Invites the partner: gives their Google account access to the household sheet (quietly),
+   * then sends them an invitation email from your own Gmail with the link to sign in.
+   * Call straight from the tap: Google may open a popup to allow sending the email.
+   */
+  invitePartner(email: string): Promise<void> {
     const clean = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean))
-      throw new AppError("Please enter a valid email address.");
-    if (state.mode !== "google" || !state.fileId)
-      throw new AppError("Invites work once you use your own Google Sheet (not the demo).");
-    await g.shareWith(state.fileId, clean);
+      return Promise.reject(new AppError("Please enter a valid email address."));
+    if (state.mode !== "google" || !state.fileId || !state.account)
+      return Promise.reject(
+        new AppError("Invites work once you use your own Google Sheet (not the demo)."),
+      );
+    const fileId = state.fileId;
+    const me =
+      state.data.members.find((m) => m.email === state.account!.email)?.name ?? state.account.name;
+    const household = state.data.householdName || t0("Our home");
+    const ready =
+      g.hasScope(g.GMAIL_SEND) && g.hasValidToken()
+        ? Promise.resolve("")
+        : g.requestToken(state.account.email, g.GMAIL_SEND);
+    return ready.then(async () => {
+      if (!g.hasScope(g.GMAIL_SEND))
+        throw new AppError("To send the invitation, allow Together to send email for you.");
+      try {
+        await g.shareWith(fileId, clean);
+      } catch (e) {
+        if (e instanceof g.AuthExpiredError) throw e;
+        throw new InviteShareError(
+          "The app can't share this sheet. Share it in Google Sheets, then send the link.",
+        );
+      }
+      const link = `${window.location.origin}/join/${fileId}`;
+      const subject = t0("{name} invited you to Together", { name: me });
+      const l0 = t0(
+        "{name} invited you to run “{household}” together: groceries, chores and shared money.",
+        { name: me, household },
+      );
+      const l1 = t0("Open the app and sign in with this Google account ({email}):", {
+        email: clean,
+      });
+      const text = `${l0}\n\n${l1}\n${link}\n`;
+      const esc = (x: string) =>
+        x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:17px;line-height:1.5;color:#1f2a30;max-width:480px">
+<p style="font-size:24px;font-weight:800;margin:0 0 16px">Together</p>
+<p>${esc(l0)}</p><p>${esc(l1)}</p>
+<p style="margin:28px 0"><a href="${link}" style="background:#1f2a30;color:#fff;text-decoration:none;padding:14px 24px;border-radius:14px;font-weight:700;display:inline-block">${esc(t0("Open Together"))}</a></p>
+<p style="color:#5c6b72;font-size:14px">${esc(t0("Or copy this link:"))}<br>${link}</p></div>`;
+      try {
+        await g.sendEmail(clean, subject, text, html);
+      } catch (e) {
+        if (e instanceof g.AuthExpiredError) throw e;
+        throw new InviteEmailError(
+          "They have access now, but the email couldn't be sent. Copy the link and send it yourself.",
+        );
+      }
+    });
   },
-  /** Step 2: the link the partner opens to join (sent by you, e.g. on WhatsApp). */
+  /** The link the partner opens to join. */
   inviteLink() {
     return state.fileId ? `${window.location.origin}/join/${state.fileId}` : "";
   },
