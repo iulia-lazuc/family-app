@@ -10,8 +10,10 @@ import { errorMessage, rememberedEmail, session, useBooted, useStore } from "@/l
 import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: (s: Record<string, unknown>): { join?: string } =>
-    typeof s["join"] === "string" ? { join: s["join"] } : {},
+  validateSearch: (s: Record<string, unknown>): { join?: string; error?: string } => ({
+    ...(typeof s["join"] === "string" ? { join: s["join"] } : {}),
+    ...(typeof s["error"] === "string" ? { error: s["error"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Sign in · Together" },
@@ -34,7 +36,7 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
-  const { join } = Route.useSearch();
+  const { join, error: authError } = Route.useSearch();
   const booted = useBooted();
   const { phase } = useStore();
   const navigate = useNavigate();
@@ -58,7 +60,8 @@ function LoginPage() {
       .finally(() => setBusy(false));
   }
 
-  if (phase === "loading") return <FullScreenLoader label={t("Opening your household…")} />;
+  if (phase === "loading" || phase === "boot" || !booted)
+    return <FullScreenLoader label={t("Opening your household…")} />;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-[calc(2.5rem+env(safe-area-inset-top))] pb-8">
@@ -104,6 +107,14 @@ function LoginPage() {
       <p className="mt-3 text-center text-muted-foreground">
         {t("Invited by your partner? Open the link they sent you.")}
       </p>
+      {authError && !error && (
+        <p
+          role="alert"
+          className="mt-4 rounded-xl bg-amber-100 px-4 py-3 text-lg font-semibold text-amber-900"
+        >
+          {t("Sign-in didn't finish. Please try again.")}
+        </p>
+      )}
       {error && (
         <p
           role="alert"

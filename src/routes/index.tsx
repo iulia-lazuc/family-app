@@ -219,6 +219,7 @@ function QuickAdd() {
       </label>
       <input
         id="quick-grocery"
+        autoCapitalize="sentences"
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder={t("Add to the list")}

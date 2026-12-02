@@ -148,19 +148,75 @@ export function requestToken(loginHint?: string, extraScope?: string): Promise<s
   });
 }
 
+// ---------- staying signed in (our /api/auth function) ----------
+/** "server": signed in through /api/auth (stays signed in). "browser": popup token only (dev/fallback). */
+let authMode: "server" | "browser" = "browser";
+export const usesServerAuth = () => authMode === "server";
+let renewing: Promise<"ok" | "signed-out" | "unavailable"> | null = null;
+
+/**
+ * Asks the sign-in function for a fresh Google access token, using the encrypted cookie on this
+ * device. No popup, no tap. "unavailable" means there's no such function (local dev, not set up).
+ */
+export function serverToken(): Promise<"ok" | "signed-out" | "unavailable"> {
+  renewing ??= (async () => {
+    try {
+      const r = await fetch("/api/auth/token", { cache: "no-store", credentials: "same-origin" });
+      const isJson = (r.headers.get("content-type") ?? "").includes("application/json");
+      if (r.status === 401 && isJson) {
+        authMode = "server";
+        return "signed-out" as const;
+      }
+      if (!r.ok || !isJson) return "unavailable" as const;
+      const d = (await r.json()) as { access_token: string; expires_in?: number; scope?: string };
+      token = {
+        value: d.access_token,
+        expiresAt: Date.now() + (d.expires_in ?? 3600) * 1000 - 60_000,
+      };
+      grantedScopes = new Set((d.scope ?? "").split(" "));
+      authMode = "server";
+      return "ok" as const;
+    } catch {
+      return "unavailable" as const;
+    } finally {
+      setTimeout(() => (renewing = null), 0);
+    }
+  })();
+  return renewing;
+}
+
+/** Full-page sign-in through Google (works in the iPhone home-screen app, unlike popups). */
+export function serverLogin(
+  returnPath: string,
+  opts: { gmail?: boolean; hint?: string | undefined } = {},
+) {
+  const p = new URLSearchParams({ return: returnPath });
+  if (opts.gmail) p.set("scope", "gmail");
+  if (opts.hint) p.set("hint", opts.hint);
+  window.location.assign(`/api/auth/login?${p}`);
+}
+
 export function signOutGoogle() {
-  if (token && window.google) window.google.accounts.oauth2.revoke(token.value);
+  if (authMode === "server")
+    void fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(
+      () => undefined,
+    );
+  else if (token && window.google) window.google.accounts.oauth2.revoke(token.value);
   token = null;
 }
 
-async function api<T>(url: string, init: RequestInit = {}): Promise<T> {
-  if (!hasValidToken()) throw new AuthExpiredError();
+async function api<T>(url: string, init: RequestInit = {}, retried = false): Promise<T> {
+  if (!hasValidToken() && !(authMode === "server" && (await serverToken()) === "ok"))
+    throw new AuthExpiredError();
   const res = await fetch(url, {
     ...init,
     headers: { Authorization: `Bearer ${token!.value}`, ...(init.headers ?? {}) },
   });
   if (res.status === 401) {
     token = null;
+    // Silently renew once (signed-in devices), then try the same request again.
+    if (!retried && authMode === "server" && (await serverToken()) === "ok")
+      return api<T>(url, init, true);
     throw new AuthExpiredError();
   }
   if (!res.ok) {

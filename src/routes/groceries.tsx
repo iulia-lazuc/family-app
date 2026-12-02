@@ -85,7 +85,7 @@ function Groceries() {
       </div>
 
       {done.length > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mx-auto max-w-lg px-5 pb-3">
+        <div className="hide-when-typing fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mx-auto max-w-lg px-5 pb-3">
           <button
             type="button"
             className={`${btnCls} w-full shadow-lg`}
@@ -181,6 +181,7 @@ function FinishShopping({ count, onDone }: { count: number; onDone: () => void }
         <div className="relative">
           <input
             id="receipt"
+            enterKeyHint="done"
             inputMode="decimal"
             autoComplete="off"
             autoFocus

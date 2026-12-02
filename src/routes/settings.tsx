@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   Copy,
   Download,
@@ -158,14 +158,33 @@ function InviteSection() {
   const [emailError, setEmailError] = useState<InviteEmailError | null>(null);
   const link = actions.inviteLink();
 
+  // Back from Google's "allow sending email" page: finish the invitation without another tap.
+  useEffect(() => {
+    let pending: string | null = null;
+    try {
+      pending = sessionStorage.getItem("together-invite");
+      sessionStorage.removeItem("together-invite");
+    } catch {
+      /* fine */
+    }
+    if (pending) {
+      setEmail(pending);
+      send(pending);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function invite(e: FormEvent) {
     e.preventDefault();
+    send(email);
+  }
+  function send(to: string) {
     setBusy(true);
     setEmailError(null);
     // No await before this call: Google may need to open its permission popup from this tap.
     actions
-      .invitePartner(email)
-      .then(() => setSent(email.trim()))
+      .invitePartner(to)
+      .then(() => setSent(to.trim()))
       .catch((err: unknown) => {
         if (err instanceof InviteShareError) setManual(true);
         if (err instanceof InviteEmailError) setEmailError(err);
@@ -244,6 +263,10 @@ function InviteSection() {
           </label>
           <input
             id="partner-email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="send"
             type="email"
             inputMode="email"
             className={`${inputCls} text-foreground`}
@@ -329,6 +352,8 @@ function NameForm({
         <div className="flex gap-2">
           <input
             id={id}
+            autoCapitalize="words"
+            enterKeyHint="done"
             className={inputCls}
             value={value}
             onChange={(e) => setValue(e.target.value)}

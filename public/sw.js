@@ -3,7 +3,7 @@
 // - The page itself is shown from the cache right away and refreshed in the background,
 //   so a new version appears on the next open.
 // - Google requests (sign-in, the Sheet) are never cached: household data stays in Google.
-const CACHE = "together-v1";
+const CACHE = "together-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.add("/")).then(() => self.skipWaiting()));
@@ -21,6 +21,8 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin) return;
+  // Sign-in (/api/auth/...) must always reach the network: it sets the stay-signed-in cookie.
+  if (url.pathname.startsWith("/api/")) return;
 
   if (req.mode === "navigate") {
     event.respondWith(

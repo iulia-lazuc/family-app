@@ -248,6 +248,9 @@ function LinkForm({ onId }: { onId: (id: string) => void }) {
       <Field id="sheet-link" label={t("Link")}>
         <input
           id="sheet-link"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           className={inputCls}
           value={link}
           onChange={(e) => setLink(e.target.value)}

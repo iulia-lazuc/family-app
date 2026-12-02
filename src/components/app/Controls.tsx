@@ -82,7 +82,7 @@ export function BottomSheet({
     >
       <DrawerContent
         className={cn(
-          "mx-auto max-h-[94dvh] max-w-lg rounded-t-[28px] border-0 bg-background",
+          "sheet-above-keyboard mx-auto max-h-[94dvh] max-w-lg rounded-t-[28px] border-0 bg-background",
           className,
         )}
       >

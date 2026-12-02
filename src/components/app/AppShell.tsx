@@ -114,7 +114,7 @@ export function AppShell({
 
       <nav
         aria-label={t("Main")}
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
+        className="hide-when-typing fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
       >
         <ul className="mx-auto grid max-w-lg grid-cols-5 items-center">
           <Tab area="home" current={area} />

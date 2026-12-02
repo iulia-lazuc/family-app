@@ -30,12 +30,27 @@ Everything here is free.
 4. **Clients → Create client → Web application**:
    - **Authorized JavaScript origins**: `https://our-together.vercel.app`
      (and `http://localhost:5173` for local testing).
+   - **Authorized redirect URIs**: `https://our-together.vercel.app/api/auth/callback`
+     (used by "stay signed in").
    - No redirect URIs needed.
    - Copy the **Client ID** (ends in `.apps.googleusercontent.com`).
 
 > While the app is in "Testing", Google shows a screen saying the app isn't verified.
 > Tap **Continue**. That's expected for a private app with two users, and you don't need
 > to submit it for verification.
+
+### Stay signed in
+
+The app keeps you signed in with a tiny Vercel function (`/api/auth`). It stores nothing; Google's
+renewal key is kept encrypted in a secure cookie on your own phone. It needs:
+
+- Vercel → Settings → Environment Variables: **`GOOGLE_CLIENT_SECRET`** = the Client secret of the
+  Google client (type **Sensitive**). Redeploy afterwards.
+- Google Auth Platform → **Audience → Publish app** (status "In production"). While the app is in
+  "Testing", Google ends the sign-in every 7 days. Publishing is fine for a private app: you still
+  see the "unverified app" screen once, and up to 100 people can use it without Google's review.
+
+Without the secret, the app still works but asks you to tap "Continue" again after a while.
 
 ## 2. Put it online (Vercel)
 

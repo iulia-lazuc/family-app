@@ -176,3 +176,12 @@ button, a, [role="radio"], [role="checkbox"] {
   transition: opacity 80ms ease-out;
 }
 button:active:not(:disabled), a:active { opacity: 0.7; }
+
+/* Keyboard open (see lib/keyboard.ts): sheets sit right above it, floating bars step aside. */
+html { scroll-padding-top: 5.5rem; scroll-padding-bottom: 6rem; }
+html[data-keyboard] .hide-when-typing { display: none !important; }
+.sheet-above-keyboard {
+  bottom: var(--kb, 0px) !important;
+  max-height: calc(100dvh - var(--kb, 0px) - env(safe-area-inset-top) - 0.75rem) !important;
+}
+html[data-keyboard] .sheet-above-keyboard .pb-\[calc\(1rem\+env\(safe-area-inset-bottom\)\)\] { padding-bottom: 0.75rem; }

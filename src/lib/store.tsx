@@ -111,11 +111,32 @@ let booted = false;
 function boot() {
   if (booted || typeof window === "undefined") return;
   booted = true;
-  set({ phase: "signed-out" });
   void g.prepareGoogle().catch(() => undefined);
+  void autoSignIn();
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") void refresh();
   });
+}
+
+/** The invite path (/join/<sheet id>) the app was opened on, if any. */
+const joinIdFromPath = () => /^\/join\/([\w-]{20,})/.exec(window.location.pathname)?.[1];
+
+/**
+ * Opening the app: if this device is still signed in (cookie from our sign-in function), go
+ * straight to the household, no tap needed. Otherwise show the sign-in screen.
+ */
+async function autoSignIn() {
+  const status = await g.serverToken();
+  if (status !== "ok") return set({ phase: "signed-out" });
+  try {
+    set({ phase: "loading" });
+    const account = await g.getProfile();
+    set({ account, mode: "google" });
+    savePrefs({ lastEmail: account.email });
+    await openLinked(account, joinIdFromPath());
+  } catch {
+    set({ phase: "signed-out", account: null });
+  }
 }
 
 export function useBooted() {
@@ -257,6 +278,11 @@ export const session = {
    * else a new one is created. An invite link (joinFileId) wins over all of these.
    */
   async signIn(joinFileId?: string) {
+    if (g.usesServerAuth()) {
+      // Full-page Google sign-in; the app opens again afterwards, already signed in.
+      g.serverLogin(joinFileId ? `/join/${joinFileId}` : "/", { hint: rememberedEmail() });
+      return new Promise<void>(() => undefined);
+    }
     await g.requestToken(rememberedEmail());
     set({ phase: "loading" });
     const account = await g.getProfile();
@@ -271,6 +297,12 @@ export const session = {
     await openLinked(state.account);
   },
   async reconnect() {
+    if (g.usesServerAuth()) {
+      if ((await g.serverToken()) !== "ok")
+        g.serverLogin(window.location.pathname, { hint: state.account?.email });
+      set({ reconnect: false });
+      return refresh(true);
+    }
     await g.requestToken(state.account?.email);
     set({ reconnect: false });
     await refresh(true);
@@ -395,6 +427,16 @@ export const actions = {
     const me =
       state.data.members.find((m) => m.email === state.account!.email)?.name ?? state.account.name;
     const household = state.data.householdName || t0("Our home");
+    if (g.usesServerAuth() && !g.hasScope(g.GMAIL_SEND)) {
+      // Ask Google once for permission to send email, then come back and send automatically.
+      try {
+        sessionStorage.setItem("together-invite", clean);
+      } catch {
+        /* fine */
+      }
+      g.serverLogin("/settings", { gmail: true, hint: state.account.email });
+      return new Promise<void>(() => undefined);
+    }
     const ready =
       g.hasScope(g.GMAIL_SEND) && g.hasValidToken()
         ? Promise.resolve("")

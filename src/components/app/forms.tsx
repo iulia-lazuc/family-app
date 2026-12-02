@@ -112,6 +112,7 @@ export function GroceryAddForm({
         </label>
         <input
           id="g-name"
+          autoCapitalize="sentences"
           ref={ref}
           className={inputCls}
           placeholder={t("e.g. 2 Milk")}
@@ -208,6 +209,8 @@ export function ChoreForm({ chore, onDone }: { chore: Chore | null; onDone: () =
       <Field id="chore-title" label={t("What needs doing?")}>
         <input
           id="chore-title"
+          autoCapitalize="sentences"
+          enterKeyHint="done"
           className={inputCls}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -381,6 +384,7 @@ export function ExpenseForm({
         </label>
         <input
           id="exp-amount"
+          enterKeyHint="done"
           inputMode="decimal"
           autoComplete="off"
           autoFocus={!expense}
