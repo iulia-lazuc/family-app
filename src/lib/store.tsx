@@ -66,8 +66,16 @@ function setData(fn: (d: Data) => Data) {
 
 /** Error whose message is English text that gets translated when shown. */
 export class AppError extends Error {}
-/** The partner got access, but the invitation email didn't go out. */
-export class InviteEmailError extends AppError {}
+/** The partner got access, but the invitation email didn't go out. Carries how to fix it. */
+export class InviteEmailError extends AppError {
+  constructor(
+    message: string,
+    public fixUrl?: string,
+    public detail?: string,
+  ) {
+    super(message);
+  }
+}
 /** The app couldn't share the sheet (e.g. a sheet it didn't create): share it by hand. */
 export class InviteShareError extends AppError {}
 export const t0 = (text: string, vars?: Record<string, string | number>) =>
@@ -423,8 +431,24 @@ export const actions = {
         await g.sendEmail(clean, subject, text, html);
       } catch (e) {
         if (e instanceof g.AuthExpiredError) throw e;
+        const raw = e instanceof g.GoogleApiError ? `${e.raw} ${e.reason}` : String(e);
+        const project = g.GOOGLE_CLIENT_ID.split("-")[0];
+        if (/has not been used|is disabled|SERVICE_DISABLED|accessNotConfigured/i.test(raw))
+          throw new InviteEmailError(
+            "The Gmail API is turned off in your Google Cloud project. Turn it on, wait a minute, then send again.",
+            `https://console.cloud.google.com/apis/library/gmail.googleapis.com?project=${project}`,
+            raw,
+          );
+        if (/insufficient|SCOPE/i.test(raw))
+          throw new InviteEmailError(
+            "Google didn't allow sending email. Add the gmail.send permission under Data access, then send again.",
+            `https://console.cloud.google.com/auth/scopes?project=${project}`,
+            raw,
+          );
         throw new InviteEmailError(
           "They have access now, but the email couldn't be sent. Copy the link and send it yourself.",
+          undefined,
+          raw,
         );
       }
     });

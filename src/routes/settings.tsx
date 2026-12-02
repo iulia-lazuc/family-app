@@ -155,19 +155,21 @@ function InviteSection() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   const [manual, setManual] = useState(false);
+  const [emailError, setEmailError] = useState<InviteEmailError | null>(null);
   const link = actions.inviteLink();
 
   function invite(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
+    setEmailError(null);
     // No await before this call: Google may need to open its permission popup from this tap.
     actions
       .invitePartner(email)
       .then(() => setSent(email.trim()))
       .catch((err: unknown) => {
         if (err instanceof InviteShareError) setManual(true);
-        if (err instanceof InviteEmailError) setSent(email.trim());
-        toast.error(errorMessage(err));
+        if (err instanceof InviteEmailError) setEmailError(err);
+        else toast.error(errorMessage(err));
       })
       .finally(() => setBusy(false));
   }
@@ -256,6 +258,29 @@ function InviteSection() {
           >
             <Send className="size-5" aria-hidden /> {t("Send invitation")}
           </button>
+          {emailError && (
+            <div role="alert" className="space-y-3 rounded-2xl bg-card p-4 text-foreground">
+              <p className="text-lg font-semibold">{errorMessage(emailError)}</p>
+              {emailError.fixUrl && (
+                <a
+                  className={`${btnCls} w-full`}
+                  href={emailError.fixUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <ExternalLink className="size-5" aria-hidden /> {t("Fix it in Google Cloud")}
+                </a>
+              )}
+              <button type="button" className={`${btnGhostCls} w-full`} onClick={() => void copy()}>
+                <Copy className="size-5" aria-hidden /> {t("Copy link instead")}
+              </button>
+              {emailError.detail && (
+                <p className="text-sm break-words text-muted-foreground">
+                  {t("Google said:")} {emailError.detail.trim()}
+                </p>
+              )}
+            </div>
+          )}
           <p className="text-sm opacity-70">
             {t(
               "The invitation comes from your Gmail. It also gives them access to your household sheet, where the app keeps your data.",

@@ -30,6 +30,9 @@ export class GoogleApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    /** Google's own error text, kept for diagnosing setup problems. */
+    public raw = "",
+    public reason = "",
   ) {
     super(message);
   }
@@ -161,17 +164,29 @@ async function api<T>(url: string, init: RequestInit = {}): Promise<T> {
     throw new AuthExpiredError();
   }
   if (!res.ok) {
-    let msg = `Google answered with an error (${res.status}).`;
+    let raw = "";
+    let reason = "";
     try {
-      msg = ((await res.json()) as { error?: { message?: string } }).error?.message ?? msg;
+      const body = (await res.json()) as {
+        error?: {
+          message?: string;
+          errors?: { reason?: string }[];
+          details?: { reason?: string }[];
+        };
+      };
+      raw = body.error?.message ?? "";
+      reason = body.error?.details?.[0]?.reason ?? body.error?.errors?.[0]?.reason ?? "";
     } catch {
       /* not JSON */
     }
-    if (res.status === 404)
+    let msg = raw || `Google answered with an error (${res.status}).`;
+    // Friendly wording only for the household sheet itself; other APIs keep Google's reason.
+    const sheetCall = url.includes("sheets.googleapis.com");
+    if (sheetCall && res.status === 404)
       msg = "That sheet wasn't found. Check the link, or ask your partner to share it with you.";
-    if (res.status === 403)
+    if (sheetCall && res.status === 403 && !/has not been used|is disabled/i.test(raw))
       msg = "You don't have access to that sheet yet. Ask your partner to share it with you.";
-    throw new GoogleApiError(msg, res.status);
+    throw new GoogleApiError(msg, res.status, raw, reason);
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }

@@ -330,3 +330,34 @@ describe("invitation email", () => {
     ).toContain("/join/abc");
   });
 });
+
+describe("Google errors keep their real reason", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("a disabled Gmail API is reported as such, not as a sheet access problem", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              error: {
+                code: 403,
+                message:
+                  "Gmail API has not been used in project 623753972063 before or it is disabled.",
+                details: [{ reason: "SERVICE_DISABLED" }],
+              },
+            }),
+            { status: 403 },
+          ),
+      ),
+    );
+    const g = await import("@/lib/google");
+    g.__setTokenForTests("t");
+    const err = await g
+      .sendEmail("a@b.c", "s", "t", "h")
+      .catch((e: unknown) => e as InstanceType<typeof g.GoogleApiError>);
+    expect(err).toBeInstanceOf(g.GoogleApiError);
+    expect(err!.message).toContain("Gmail API has not been used");
+    expect(err!.reason).toBe("SERVICE_DISABLED");
+  });
+});
