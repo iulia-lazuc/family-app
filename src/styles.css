@@ -1,0 +1,166 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The design lives in this file: oklch color tokens on the shadcn variables
+ * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
+ * new tokens as needed, font tokens, and custom styles and animations.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-area: var(--area);
+  --color-area-soft: var(--area-soft);
+  --color-area-ink: var(--area-ink);
+  --color-groceries: var(--groceries);
+  --color-groceries-soft: var(--groceries-soft);
+  --color-chores: var(--chores);
+  --color-chores-soft: var(--chores-soft);
+  --color-money: var(--money);
+  --color-money-soft: var(--money-soft);
+  --shadow-card: var(--shadow-card);
+}
+
+:root {
+  --radius: 1rem;
+  /* Cool paper and slate ink: quiet, high-contrast, not the usual cream. */
+  --background: oklch(0.966 0.006 160);
+  --foreground: oklch(0.26 0.025 230);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.26 0.025 230);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.26 0.025 230);
+  --primary: oklch(0.42 0.075 172);
+  --primary-foreground: oklch(0.99 0.004 160);
+  --secondary: oklch(0.93 0.03 172);
+  --secondary-foreground: oklch(0.32 0.06 172);
+  --muted: oklch(0.94 0.008 170);
+  --muted-foreground: oklch(0.47 0.02 230);
+  --accent: oklch(0.93 0.03 172);
+  --accent-foreground: oklch(0.32 0.06 172);
+  --destructive: oklch(0.52 0.17 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.9 0.01 180);
+  --input: oklch(0.84 0.015 190);
+  --ring: oklch(0.5 0.12 250);
+  /* One color per area, used for its tab, header and Home section, so you always know where you are. */
+  --groceries: oklch(0.5 0.12 150);
+  --groceries-soft: oklch(0.945 0.04 150);
+  --groceries-ink: oklch(0.36 0.09 150);
+  --chores: oklch(0.5 0.13 255);
+  --chores-soft: oklch(0.945 0.03 255);
+  --chores-ink: oklch(0.38 0.11 255);
+  --money: oklch(0.52 0.11 55);
+  --money-soft: oklch(0.95 0.045 75);
+  --money-ink: oklch(0.42 0.09 55);
+  --area: var(--primary);
+  --area-soft: var(--secondary);
+  --area-ink: var(--secondary-foreground);
+  --chart-1: oklch(0.5 0.12 150);
+  --chart-2: oklch(0.5 0.13 255);
+  --chart-3: oklch(0.52 0.11 55);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.966 0.006 160);
+  --sidebar-foreground: oklch(0.26 0.025 230);
+  --sidebar-primary: oklch(0.42 0.075 172);
+  --sidebar-primary-foreground: oklch(0.99 0.004 160);
+  --sidebar-accent: oklch(0.93 0.03 172);
+  --sidebar-accent-foreground: oklch(0.32 0.06 172);
+  --sidebar-border: oklch(0.9 0.01 180);
+  --sidebar-ring: oklch(0.5 0.12 250);
+  --shadow-card: 0 1px 0 oklch(0.26 0.025 230 / 5%), 0 1px 3px oklch(0.26 0.025 230 / 6%);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Calm by default: no motion for people who asked their phone for less of it. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.area-groceries { --area: var(--groceries); --area-soft: var(--groceries-soft); --area-ink: var(--groceries-ink); }
+.area-chores { --area: var(--chores); --area-soft: var(--chores-soft); --area-ink: var(--chores-ink); }
+.area-money { --area: var(--money); --area-soft: var(--money-soft); --area-ink: var(--money-ink); }
+
+body { letter-spacing: 0.003em; }
